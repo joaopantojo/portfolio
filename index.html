@@ -70,7 +70,12 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:44px;d
 
 .contato{padding-bottom:72px}.canto{position:fixed;top:14px;right:14px;width:92px;height:92px}.contato .w{display:flex;flex-wrap:wrap;gap:24px 40px;align-items:center;justify-content:space-between}
 .contato .vaga{width:120px;height:120px}
-.contato ul{list-style:none;margin:20px 0 0;padding:0;font-size:19px;line-height:1.9;overflow-wrap:anywhere}
+#contatos{list-style:none;margin:20px 0 0;padding:0;font-size:19px;line-height:1.9;overflow-wrap:anywhere}
+
+[hidden]{display:none!important}
+.extras{margin-top:14px}.extras:empty,.acoes:empty{display:none}.extras>.menor:not(:first-child){margin-top:30px}.extras .btn,.linha .btn{margin:14px 8px 0 0}
+.lista{margin:10px 0 0;padding-left:20px}.lista li{display:list-item;padding:3px 0;border:0}.linha div p{margin-top:6px}.linha .tags li{display:block;border:0;padding:6px 12px}.linha .lista li{display:list-item;padding:3px 0;border:0}
+.card .txt>p+p{margin-top:10px}.faixa .tags li{background:rgba(255,255,255,.16)}.faixa .btn{border-color:rgba(255,255,255,.55)}
 
 @media(max-width:760px){
 .abertura{padding-bottom:26px}section{padding-block:26px}.faixa{margin-block:26px;padding-block:44px}header .link{display:none}
@@ -84,61 +89,67 @@ details{margin-top:14px}summary{cursor:pointer;font-weight:500;min-height:44px;d
 </style>
 </head>
 <body>
-<header><div class="w"><a class="link" href="#sobre">Quem sou</a><a class="link" href="#hub-projetos">Projetos</a><a class="link" href="#curriculo">Currículo</a><a class="link" href="#contato">Contato</a><button id="tema" type="button">Modo claro</button></div></header>
+<header><div class="w"><a class="link" href="#sobre" data-t="sobre">Quem sou</a><a class="link" href="#hub-projetos">Projetos</a><a class="link" href="#curriculo">Currículo</a><a class="link" href="#contato" data-t="contato">Contato</a><button id="tema" type="button">Modo claro</button></div></header>
 <main>
 <section class="abertura parada"><div class="w">
 <div class="topo"><h1 id="nome">JOÃO PEDRO PANTOJO</h1><i class="vaga"></i></div>
 <p class="cargo" id="descricao"></p>
 <p class="cargo ia" id="frase"></p>
+<div class="corpo extras" data-x="abertura"></div>
 </div></section>
 
 <section id="sobre"><div class="w duas">
-<h2>Quem sou</h2>
+<h2 data-t="sobre">Quem sou</h2>
 <div class="corpo"><div class="corpo" id="quem-sou"></div>
-<h3 class="menor">Áreas de interesse</h3>
+<h3 class="menor" data-t="areas">Áreas de interesse</h3>
 <ul class="areas" id="areas"></ul>
+<div class="corpo extras" data-x="sobre"></div>
 </div>
 </div></section>
 
 <section id="hub-projetos"><div class="w">
-<h2>Hub de projetos</h2>
+<h2 data-t="hub">Hub de projetos</h2>
 <ul id="fileiras"></ul>
 </div></section>
 
 <section id="ia" class="faixa"><div class="w duas">
 <h2 id="ia-titulo"></h2>
-<div class="corpo"><p id="ia-texto"></p></div>
+<div class="corpo"><div class="corpo" id="ia-texto"></div><div class="corpo extras" data-x="ia"></div></div>
 </div></section>
 
 <section id="projetos"><div class="w">
-<h2>Projetos com IA</h2>
+<h2 data-t="projetos">Projetos com IA</h2>
 <div id="hub"></div>
 </div></section>
 
 <section id="curriculo"><div class="w duas">
-<h2>Experiência e formação</h2>
+<h2 data-t="curriculo">Experiência e formação</h2>
 <div class="corpo">
-<h3 class="menor">Experiência</h3>
+<h3 class="menor" data-t="experiencia">Experiência</h3>
 <ul class="linha" id="exp"></ul>
 <details id="exp-mais"><summary>Ver experiências anteriores</summary><ul class="linha" id="exp-ant"></ul></details>
-<h3 class="menor" id="formacao">Formação</h3>
+<h3 class="menor" id="formacao" data-t="formacao">Formação</h3>
 <ul class="linha" id="form-lista"></ul>
-<h3 class="menor">Ferramentas</h3>
+<h3 class="menor" data-t="ferramentas">Ferramentas</h3>
 <ul class="tags" id="ferramentas"></ul>
-<h3 class="menor">Idiomas</h3>
+<h3 class="menor" data-t="idiomas">Idiomas</h3>
 <ul class="tags" id="idiomas"></ul>
+<div class="corpo extras" data-x="curriculo"></div>
 </div>
 </div></section>
 
+<div id="secoes"></div>
+
 <section id="contato" class="contato"><div class="w">
-<div><h2>Contato</h2><ul id="contatos"></ul></div>
+<div><h2 data-t="contato">Contato</h2><ul id="contatos"></ul><div class="corpo extras" data-x="contato"></div></div>
 </div></section>
 </main>
 <i class="vaga canto"></i>
 <canvas id="cubo" width="360" height="360" tabindex="0" role="button" aria-label="Cubo espelhado: clique para trocar a cor, arraste para mover"></canvas>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="conteudo.js"></script>
+<script src="modelo.js?v=2"></script>
 <script src="cubo.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

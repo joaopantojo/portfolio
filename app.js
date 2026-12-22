@@ -10,26 +10,66 @@
   /* ---------- Conteúdo (vem de conteudo.js; no editor, vem do rascunho) ---------- */
   let C = CONTEUDO, parte = location.hash.slice(1);
   if (self !== top && name.startsWith('previa:')) { try { [C, parte] = JSON.parse(name.slice(7)); } catch (e) {} }
+  C = completar(C);
   const PROJETOS = C.projetos.map((p, i) => ({ ...p, id: 'p' + (i + 1) + '-' + p.nome.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '') }));
-  const url = u => /^https?:\/\//i.test(u) ? u : '';
+  // Só aceita endereço de site; completa o https:// quando faltar
+  const url = u => /^https?:\/\//i.test(u) ? u : /^[\w-]+(\.[\w-]+)+([\/?#:].*)?$/.test(u) ? 'https://' + u : '';
+  const curto = u => u.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  const botao = (u, t) => url(u) ? `<a class="btn" href="${esc(url(u))}" target="_blank" rel="noopener">${esc(t || curto(u))}</a>` : '';
   const etiquetas = v => v.map(e => `<li>${esc(e)}</li>`).join('');
-  const linha = (a, b, c) => `<li><span>${esc(a)}</span><div><b>${esc(b)}</b>${esc(c)}</div></li>`;
-  const vagaDe = e => linha(e.periodo, e.cargo, e.empresa);
-  $('#nome').textContent = C.nome;
-  $('#descricao').textContent = C.descricao;
-  $('#frase').textContent = C.frase;
-  $('#quem-sou').innerHTML = C.quemSou.map(t => `<p>${esc(t)}</p>`).join('');
-  $('#areas').innerHTML = C.areas.map(a => `<li><b>${esc(a.titulo)}</b>${esc(a.texto)}</li>`).join('');
-  $('#ia-titulo').textContent = C.iaTitulo;
-  $('#ia-texto').textContent = C.iaTexto;
-  $('#exp').innerHTML = C.experiencia.filter(e => !e.anterior).map(vagaDe).join('');
-  $('#exp-ant').innerHTML = C.experiencia.filter(e => e.anterior).map(vagaDe).join('');
-  $('#exp-mais').hidden = !C.experiencia.some(e => e.anterior);
-  $('#form-lista').innerHTML = C.formacao.map(f => linha(f.periodo, f.curso, f.instituicao)).join('');
-  $('#ferramentas').innerHTML = etiquetas(C.ferramentas);
-  $('#idiomas').innerHTML = etiquetas(C.idiomas);
-  const lin = C.linkedin.replace(/^https?:\/\/(www\.)?/i, '');
-  $('#contatos').innerHTML = `<li>${esc(C.cidade)}</li><li><a href="mailto:${esc(C.email)}">${esc(C.email)}</a></li><li><a href="https://www.${esc(lin)}" target="_blank" rel="noopener">${esc(lin)}</a></li>`;
+  const paragrafos = v => v.map(t => `<p>${esc(t)}</p>`).join('');
+  const partes = (v, sep) => v.split(sep).map(t => t.trim()).filter(Boolean);
+
+  // Campos livres: cada parte da página pode ter quantos quiser
+  const livre = (x, h) => {
+    if (!x.valor.trim()) return '';
+    if (x.tipo === 'Link') return botao(x.valor.trim(), x.titulo);
+    const t = x.titulo ? `<${h}${h === 'h3' ? ' class="menor"' : ''}>${esc(x.titulo)}</${h}>` : '';
+    if (x.tipo === 'Etiquetas') return t + `<ul class="tags">${etiquetas(partes(x.valor, ','))}</ul>`;
+    if (x.tipo === 'Lista') return t + `<ul class="lista">${etiquetas(partes(x.valor, '\n'))}</ul>`;
+    return t + paragrafos(partes(x.valor, /\n\s*\n/));
+  };
+  const livres = (v, h = 'h3') => v.map(x => livre(x, h)).join('');
+  const por = (sel, html) => { const e = $(sel); e.innerHTML = html; e.hidden = !html; return !!html; };
+  const texto = (sel, t) => { $(sel).textContent = t; $(sel).hidden = !t; };
+  const linha = (a, b, c, x) => `<li><span>${esc(a)}</span><div><b>${esc(b)}</b>${esc(c)}${livres(x, 'h4')}</div></li>`;
+  const vagaDe = e => linha(e.periodo, e.cargo, e.empresa, e.extras);
+  const titulo = (k, tem) => $$(`[data-t="${k}"]`).forEach(e => { e.textContent = C.titulos[k]; e.hidden = !tem || !C.titulos[k]; });
+
+  texto('#nome', C.nome); texto('#descricao', C.descricao); texto('#frase', C.frase);
+  por('#quem-sou', paragrafos(C.quemSou));
+  titulo('areas', por('#areas', C.areas.map(a => `<li><b>${esc(a.titulo)}</b>${esc(a.texto)}</li>`).join('')));
+  texto('#ia-titulo', C.iaTitulo);
+  por('#ia-texto', paragrafos(partes(C.iaTexto, /\n\s*\n/)));
+  por('#exp', C.experiencia.filter(e => !e.anterior).map(vagaDe).join(''));
+  $('#exp-mais').hidden = !por('#exp-ant', C.experiencia.filter(e => e.anterior).map(vagaDe).join(''));
+  titulo('experiencia', C.experiencia.length);
+  titulo('formacao', por('#form-lista', C.formacao.map(f => linha(f.periodo, f.curso, f.instituicao, f.extras)).join('')));
+  titulo('ferramentas', por('#ferramentas', etiquetas(C.ferramentas)));
+  titulo('idiomas', por('#idiomas', etiquetas(C.idiomas)));
+  ['sobre', 'hub', 'projetos', 'curriculo', 'contato'].forEach(k => titulo(k, true));
+  $$('[data-x]').forEach(e => { e.innerHTML = livres(C.extras[e.dataset.x]); });
+
+  // Contatos: cada tipo vira o link certo no celular
+  const contato = c => {
+    const v = c.valor.trim(), n = v.replace(/\D/g, ''); if (!v) return '';
+    const antes = r => r ? esc(r) + ': ' : '', a = (h, t, fora) => `<a href="${esc(h)}"${fora ? ' target="_blank" rel="noopener"' : ''}>${esc(t)}</a>`;
+    if (c.tipo === 'E-mail') return antes(c.rotulo) + a('mailto:' + v, v);
+    if (c.tipo === 'Telefone') return antes(c.rotulo) + a('tel:' + (v[0] === '+' ? '+' : '') + n, v);
+    if (c.tipo === 'WhatsApp') return antes(c.rotulo || 'WhatsApp') + a('https://wa.me/' + (v[0] !== '+' && n.length < 12 ? '55' : '') + n, v, true);
+    if (c.tipo === 'Link' && url(v)) return a(url(v), c.rotulo || curto(v), true);
+    return antes(c.rotulo) + esc(v);
+  };
+  por('#contatos', C.contatos.map(contato).filter(Boolean).map(h => `<li>${h}</li>`).join(''));
+
+  // Seções criadas no editor
+  $('#secoes').innerHTML = C.secoes.map((x, i) => `<section id="secao-${i + 1}"><div class="w duas"><h2>${esc(x.titulo)}</h2><div class="corpo extras">${livres(x.extras)}</div></div></section>`).join('');
+
+  // Partes escondidas no editor somem da página e do menu
+  Object.entries({ sobre: 'sobre', hub: 'hub-projetos', ia: 'ia', projetos: 'projetos', curriculo: 'curriculo', contato: 'contato' }).forEach(([k, id]) => {
+    $('#' + id).hidden = !C.mostrar[k];
+    const l = $(`header a[href="#${id}"]`); if (l && !C.mostrar[k]) l.hidden = true;
+  });
 
   /* ---------- Projetos ---------- */
   const tela = p => p.imagem
@@ -38,10 +78,11 @@
   const bloco = (t, x) => x ? `<h4>${t}</h4><p>${esc(x)}</p>` : '';
   $('#hub').innerHTML = PROJETOS.map(p => `
     <article class="card${tela(p) ? '' : ' so-texto'}" id="${p.id}" style="--cor:${esc(p.cor)}">
-      <div class="txt"><p class="meta">${esc(p.nome)} · ${esc(p.status)}</p><h3>${esc(p.gancho)}</h3>
+      <div class="txt"><p class="meta">${[p.nome, p.status].filter(Boolean).map(esc).join(' · ')}</p><h3>${esc(p.gancho)}</h3>
       <p class="resumo">${esc(p.solucao)}</p>
       <ul class="tags">${etiquetas(p.etiquetas)}</ul>
-      ${url(p.link) ? `<div class="acoes"><a class="btn" href="${esc(p.link)}" target="_blank" rel="noopener">Abrir o app</a></div>` : ''}
+      ${livres(p.extras.filter(x => x.tipo !== 'Link'), 'h4')}
+      <div class="acoes">${botao(p.link, p.textoBotao)}${livres(p.extras.filter(x => x.tipo === 'Link'))}</div>
       ${p.problema || p.ia ? `<details><summary>Ver como foi feito</summary>${bloco('O problema', p.problema)}${bloco('O papel da IA', p.ia)}</details>` : ''}</div>
       ${tela(p)}
     </article>`).join('');
