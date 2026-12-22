@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor do portfólio</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="Editor visual de um portfólio pessoal. A pessoa muda textos, adiciona, reordena ou remove projetos e experiências em campos simples, vê a prévia ao lado e copia o conteúdo pronto.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@800&family=Red+Hat+Text:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111316);--ink:light-dark(#14161a,#f1f2f4);--mut:light-dark(#585d65,#a7adb5);--line:light-dark(#c9cdd2,#444a52);--soft:light-dark(#eceef0,#1d2024)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif}
+h1,summary{font-family:"Red Hat Display",system-ui,sans-serif;font-weight:800;letter-spacing:-.02em}
+h1{font-size:32px;line-height:1.1;margin:0 0 6px}p{margin:0;color:var(--mut)}
+.tudo{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:32px;max-width:1240px;margin:auto;padding:24px 20px 110px}
+.previa{position:sticky;top:20px;height:calc(100vh - 130px);min-height:480px;border-radius:24px;border:8px solid #0a0b0d;overflow:hidden;background:#fff}
+.previa iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+details{border-top:1px solid var(--line)}#campos{margin-top:20px;border-bottom:1px solid var(--line)}
+summary{font-size:21px;padding:14px 0;cursor:pointer}
+.dentro{padding-bottom:20px;display:grid;gap:14px}
+label{display:grid;gap:4px;font-weight:500}label small{font-weight:400;color:var(--mut);font-size:14px}
+input,textarea,select{font:inherit;font-weight:400;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:inherit;min-height:46px}
+textarea{resize:vertical;field-sizing:content;min-height:76px}
+.marca{display:flex;align-items:center;gap:10px}.marca input{width:22px;min-height:22px;height:22px}
+.item{background:var(--soft);border-radius:16px;padding:16px;display:grid;gap:12px}
+.item>header{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.item>header b{margin-right:auto;font-size:17px}
+button{font:inherit;font-weight:500;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}.forte{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+:focus-visible{outline:3px solid #4c8dff;outline-offset:2px}
+.barra{position:fixed;z-index:5;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 20px}
+.barra div{max-width:1200px;margin:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}#aviso{margin-right:auto;font-size:15px}
+#saida{position:fixed;left:-9999px}
+@media(max-width:860px){.tudo{grid-template-columns:minmax(0,1fr)}.previa{position:relative;top:0;height:560px}}
+</style>
+</head>
+<body>
+<div class="tudo">
+<main>
+<h1>Editor do portfólio</h1>
+<p>Mude os campos e veja o resultado na prévia. No fim, copie o conteúdo e cole no arquivo conteudo.js do site.</p>
+<div id="campos"></div>
+</main>
+<div class="previa" id="previa"></div>
+</div>
+<div class="barra"><div><p id="aviso" role="status">Nenhuma mudança ainda.</p><button id="descartar" type="button">Descartar mudanças</button><button id="baixar" type="button">Baixar conteudo.js</button><button id="copiar" class="forte" type="button">Copiar conteúdo</button></div></div>
+<textarea id="saida" readonly tabindex="-1" aria-hidden="true"></textarea>
+<script src="conteudo.js"></script>
+<script>
+{
+const PAGINA=/editar\.html$/.test(location.pathname)?'index.html':'site.html';
+const $=s=>document.querySelector(s);
+const CORES=[['#1b3469','Azul-noite'],['#63192f','Vinho'],['#124d3c','Verde-garrafa'],['#40286a','Roxo profundo'],['#3d4249','Grafite']];
+const T=(k,t,o={})=>({k,t,...o});
+const PROJETO=[
+ T('nome','Nome do projeto'),T('status','Situação',{tipo:'opcoes',ops:[['No ar','No ar'],['Em desenvolvimento','Em desenvolvimento'],['Protótipo','Protótipo']]}),
+ T('resumo','Resumo de uma linha',{dica:'Aparece na fileira do hub, no computador.'}),T('gancho','Frase de chamada',{dica:'O título grande do cartão.'}),
+ T('solucao','Descrição',{tipo:'area'}),T('etiquetas','Etiquetas',{tipo:'virgula',dica:'Separe por vírgula. Três é um bom número.'}),
+ T('problema','O problema',{tipo:'area',dica:'Aparece em "Ver como foi feito".'}),T('ia','O papel da IA',{tipo:'area',dica:'Aparece em "Ver como foi feito".'}),
+ T('link','Link do projeto',{dica:'Comece com https://. Deixe vazio se ainda não tiver.'}),T('cor','Cor',{tipo:'opcoes',ops:CORES}),
+ T('imagem','Nome do arquivo da imagem',{dica:'Exemplo: meu-app.jpg. Envie a imagem para a mesma pasta do site. Print de celular em pé funciona melhor.'}),
+ T('conversa','Conversa de exemplo',{tipo:'conversa',dica:'Só para projetos de chat, sem imagem. Uma mensagem por linha: eu | título | texto, ou bot | título | texto.'})];
+const PARTES=[
+ {t:'Abertura',a:'',c:[T('nome','Nome'),T('descricao','Descrição',{tipo:'area'}),T('frase','Frase em destaque')]},
+ {t:'Projetos',a:'projetos',aberta:true,c:[T('projetos','',{lista:PROJETO,novo:'Adicionar projeto',rotulo:'nome',vazio:()=>({nome:'Novo projeto',status:'Em desenvolvimento',resumo:'',gancho:'Qual é a frase de chamada?',solucao:'',etiquetas:[],problema:'',ia:'',link:'',cor:(CORES.find(c=>!D.projetos.some(p=>p.cor===c[0]))||CORES[0])[0],imagem:'',conversa:[]})})]},
+ {t:'Quem sou',a:'sobre',c:[T('quemSou','Texto',{tipo:'paragrafos',dica:'Deixe uma linha em branco entre os parágrafos.'}),T('areas','',{lista:[T('titulo','Área'),T('texto','Descrição')],novo:'Adicionar área',rotulo:'titulo',vazio:()=>({titulo:'Nova área',texto:''})})]},
+ {t:'Entusiasta de IA',a:'ia',c:[T('iaTitulo','Título'),T('iaTexto','Texto',{tipo:'area'})]},
+ {t:'Experiência',a:'curriculo',c:[T('experiencia','',{lista:[T('periodo','Período'),T('cargo','Cargo'),T('empresa','Empresa'),T('anterior','Mostrar só em "experiências anteriores"',{tipo:'marca'})],novo:'Adicionar experiência',rotulo:'cargo',vazio:()=>({periodo:'',cargo:'Novo cargo',empresa:'',anterior:false})})]},
+ {t:'Formação, ferramentas e idiomas',a:'formacao',c:[T('formacao','',{lista:[T('periodo','Período'),T('curso','Curso'),T('instituicao','Instituição')],novo:'Adicionar formação',rotulo:'curso',vazio:()=>({periodo:'',curso:'Novo curso',instituicao:''})}),T('ferramentas','Ferramentas',{tipo:'virgula',dica:'Separe por vírgula.'}),T('idiomas','Idiomas',{tipo:'virgula',dica:'Separe por vírgula.'})]},
+ {t:'Contato',a:'contato',c:[T('cidade','Cidade'),T('email','E-mail'),T('linkedin','LinkedIn',{dica:'Sem https://'})]}];
+
+const ORIGINAL=JSON.stringify(CONTEUDO),CHAVE='rascunho-portfolio';
+let D=JSON.parse(ORIGINAL),ancora='projetos',timer,quadro=null,seq=0;
+try{const r=JSON.parse(localStorage.getItem(CHAVE)||'null');if(r&&r.base===ORIGINAL)D=r.dados}catch(e){}
+
+const ler={virgula:v=>v.split(',').map(s=>s.trim()).filter(Boolean),paragrafos:v=>v.split(/\n\s*\n/).map(s=>s.trim()).filter(Boolean),
+ conversa:v=>v.split('\n').map(l=>l.split('|').map(s=>s.trim())).filter(l=>l.length>2).map(l=>[l[0]==='bot'?'bot':'eu',l[1],l.slice(2).join(' | ')])};
+const mostrar={virgula:v=>v.join(', '),paragrafos:v=>v.join('\n\n'),conversa:v=>v.map(l=>l.join(' | ')).join('\n')};
+const el=(tag,props={},...f)=>{const e=Object.assign(document.createElement(tag),props);e.append(...f);return e};
+
+function campo(obj,d,aoMudar){
+  const id='c'+(++seq);let e;
+  if(d.tipo==='marca'){e=el('input',{type:'checkbox',id,checked:!!obj[d.k]});e.onchange=()=>{obj[d.k]=e.checked;mudou()};const l=el('label',{className:'marca',htmlFor:id},e,d.t);return l}
+  if(d.tipo==='opcoes'){const ops=d.ops.some(o=>o[0]===obj[d.k])?d.ops:[...d.ops,[obj[d.k],obj[d.k]]];e=el('select',{id},...ops.map(([v,t])=>el('option',{value:v,textContent:t})));e.value=obj[d.k]}
+  else{e=el(['area','paragrafos','conversa'].includes(d.tipo)?'textarea':'input',{id});e.value=(mostrar[d.tipo]||String)(obj[d.k])}
+  e.oninput=()=>{obj[d.k]=(ler[d.tipo]||(v=>v))(e.value);if(aoMudar)aoMudar();mudou()};
+  const l=el('label',{htmlFor:id},d.t,e);if(d.dica)l.append(el('small',{textContent:d.dica}));return l;
+}
+function lista(d){
+  const caixa=el('div',{className:'dentro'});
+  const pintar=foco=>{
+    const v=D[d.k];
+    caixa.replaceChildren(...v.map((it,i)=>{
+      const nome=el('b',{textContent:it[d.rotulo]||'Sem nome'});
+      const b=(t,rot,f,off)=>el('button',{type:'button',textContent:t,ariaLabel:rot+': '+it[d.rotulo],disabled:!!off,onclick:f});
+      const mover=n=>()=>{v.splice(i+n,0,v.splice(i,1)[0]);pintar();mudou()};
+      const rem=b('Remover','Remover',()=>{if(rem.dataset.ok){v.splice(i,1);pintar();mudou()}else{rem.dataset.ok=1;rem.textContent='Confirmar remoção';setTimeout(()=>{delete rem.dataset.ok;rem.textContent='Remover'},4000)}});
+      return el('div',{className:'item'},el('header',{},nome,b('Subir','Subir',mover(-1),i===0),b('Descer','Descer',mover(1),i===v.length-1),rem),
+        ...d.lista.map(c=>campo(it,c,c.k===d.rotulo?()=>nome.textContent=it[c.k]||'Sem nome':null)));
+    }),el('button',{type:'button',className:'forte',textContent:d.novo,onclick:()=>{v.push(d.vazio());pintar(true);mudou()}}));
+    if(foco){const u=[...caixa.querySelectorAll('.item')].pop();u.scrollIntoView({block:'start'});u.querySelector('input').select()}
+  };
+  pintar();return caixa;
+}
+function montar(){
+  $('#campos').replaceChildren(...PARTES.map(p=>{
+    const dt=el('details',{open:!!p.aberta},el('summary',{textContent:p.t}),el('div',{className:'dentro'},...p.c.map(c=>c.lista?lista(c):campo(D,c))));
+    const ver=()=>{if(ancora!==p.a){ancora=p.a;previa()}};
+    dt.addEventListener('focusin',ver);dt.addEventListener('toggle',()=>{p.aberta=dt.open;if(dt.open&&dt.contains(document.activeElement))ver()});
+    return dt;
+  }));
+}
+function previa(){
+  const n=el('iframe',{title:'Prévia do site',name:'previa:'+JSON.stringify([D,ancora]),src:PAGINA}),velho=quadro;
+  quadro=n;if(velho)n.style.visibility='hidden';$('#previa').append(n);
+  n.onload=()=>setTimeout(()=>{n.style.visibility='';document.querySelectorAll('#previa iframe').forEach(f=>{if(f!==quadro)f.remove()})},250);
+}
+const diferente=()=>JSON.stringify(D)!==ORIGINAL;
+const situacao=()=>{$('#aviso').textContent=diferente()?'Mudanças salvas só neste navegador. Copie para levar ao site.':'Nenhuma mudança ainda.';$('#descartar').hidden=!diferente()};
+function mudou(){
+  try{localStorage.setItem(CHAVE,JSON.stringify({base:ORIGINAL,dados:D}))}catch(e){}
+  situacao();clearTimeout(timer);timer=setTimeout(previa,700);
+}
+const texto=()=>'// Todo o conteúdo do site está aqui. O jeito mais fácil de mudar é pelo editor (editar.html).\nconst CONTEUDO = '+JSON.stringify(D,null,2)+';\n';
+$('#copiar').onclick=async()=>{
+  try{await navigator.clipboard.writeText(texto())}
+  catch(e){const s=$('#saida');s.value=texto();s.select();if(!document.execCommand('copy')){$('#aviso').textContent='O navegador bloqueou a cópia. Use Baixar conteudo.js.';return}}
+  $('#aviso').textContent='Copiado. Agora cole no lugar de tudo que está em conteudo.js.';
+};
+$('#baixar').hidden=self!==top;
+$('#baixar').onclick=()=>{const a=el('a',{href:URL.createObjectURL(new Blob([texto()],{type:'text/javascript'})),download:'conteudo.js'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('#descartar').onclick=e=>{const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmar descarte';setTimeout(()=>{delete b.dataset.ok;b.textContent='Descartar mudanças'},4000);return}
+  D=JSON.parse(ORIGINAL);try{localStorage.removeItem(CHAVE)}catch(x){}montar();situacao();previa()};
+montar();situacao();previa();
+}
+</script>
+</body>
+</html>
